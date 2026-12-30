@@ -221,7 +221,7 @@ syncMusic();
    for(const h of live) h.remove();
    live.clear();
  }
- function emit(x,y,host){
+ function emit(x,y,host,angleRad){
    if(live.size>=40){const first=live.values().next().value;first.remove();live.delete(first)}
    const heart=document.createElement('span');
    heart.className='heartDust';
@@ -229,6 +229,21 @@ syncMusic();
    const size=8+Math.random()*9;
    heart.style.cssText='left:'+x+'px;top:'+y+'px;width:'+size+'px;height:'+size+'px;background-color:'+palette[Math.floor(Math.random()*palette.length)];
    host.append(heart);live.add(heart);
+   if(angleRad!==undefined){
+     const radius=38+Math.random()*32;
+     const dx=Math.cos(angleRad)*radius,dy=Math.sin(angleRad)*radius;
+     const tilt=dx*.65;
+     const frame=(distance,lift,scale,opacity,offset)=>({
+       transform:'translate(-50%,-50%) translate('+dx*distance+'px,'+(dy*distance-lift)+'px) rotate('+tilt*distance+'deg) scale('+scale+')',
+       opacity,offset
+     });
+     const burst=heart.animate([
+       frame(.08,0,.25,.55,0),frame(.5,2,1.1,1,.23),
+       frame(.86,8,.85,.9,.56),frame(1,24,.25,0,1)
+     ],{duration:580+Math.random()*220});
+     burst.onfinish=burst.oncancel=()=>{heart.remove();live.delete(heart)};
+     return;
+   }
    const drift=Math.random()*42-21,rise=26+Math.random()*38,angle=Math.random()*50-25;
    const anim=heart.animate([
      {transform:'translate(-50%,-50%) scale(.36)',opacity:.35},
@@ -250,6 +265,12 @@ syncMusic();
    for(let i=1;i<=count;i++)emit(last.x+dx*i/count,last.y+dy*i/count,host);
    last={x,y,t,host};
  },{passive:true});
+ document.addEventListener('click',e=>{
+   if(reduce.matches||!e.detail||e.button!==0)return;
+   const start=Math.random()*Math.PI/4;
+   const host=document.querySelector('dialog[open]')||document.body;
+   for(let i=0;i<8;i++)emit(e.clientX,e.clientY,host,start+i*Math.PI/4);
+ },{capture:true,passive:true});
  document.documentElement.addEventListener('pointerleave',()=>last=null);
  document.addEventListener('visibilitychange',clearTrail);
  reduce.addEventListener('change',clearTrail);
